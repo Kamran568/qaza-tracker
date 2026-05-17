@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStatus(status) {
+      return status is map && 
+             status.keys().hasAll(['completed', 'qazaCompleted']) && 
+             status.completed is bool && 
+             status.qazaCompleted is bool;
+    }
+
+    function isValidPrayerDay(data) {
+      return data is map && 
+             data.keys().hasAll(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) && 
+             isValidStatus(data.fajr) &&
+             isValidStatus(data.dhuhr) &&
+             isValidStatus(data.asr) &&
+             isValidStatus(data.maghrib) &&
+             isValidStatus(data.isha);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+    }
+
+    match /users/{userId}/prayers/{date} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if (isOwner(userId) && isValidId(date) && isValidPrayerDay(incoming())) || isAdmin();
+    }
+
+    match /users/{userId}/qaza/{docId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+  }
+}

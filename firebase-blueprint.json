@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile and metadata",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastQazaCalculationDate": { "type": "string", "format": "date-time" },
+        "isAdmin": { "type": "boolean" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "PrayerDay": {
+      "title": "Prayer Day Record",
+      "description": "Daily prayer status for a user",
+      "type": "object",
+      "properties": {
+        "fajr": { "$ref": "PrayerStatus" },
+        "dhuhr": { "$ref": "PrayerStatus" },
+        "asr": { "$ref": "PrayerStatus" },
+        "maghrib": { "$ref": "PrayerStatus" },
+        "isha": { "$ref": "PrayerStatus" }
+      }
+    },
+    "PrayerStatus": {
+      "title": "Prayer Status",
+      "description": "State of an individual prayer",
+      "type": "object",
+      "properties": {
+        "completed": { "type": "boolean" },
+        "qazaCompleted": { "type": "boolean" }
+      }
+    },
+    "QazaCounts": {
+      "title": "Qaza Counts",
+      "description": "Aggregated Qaza debt and fulfillment totals",
+      "type": "object",
+      "properties": {
+        "debt": {
+          "type": "object",
+          "properties": {
+            "fajr": { "type": "number" },
+            "dhuhr": { "type": "number" },
+            "asr": { "type": "number" },
+            "maghrib": { "type": "number" },
+            "isha": { "type": "number" }
+          }
+        },
+        "fulfilled": {
+          "type": "object",
+          "properties": {
+            "fajr": { "type": "number" },
+            "dhuhr": { "type": "number" },
+            "asr": { "type": "number" },
+            "maghrib": { "type": "number" },
+            "isha": { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile document"
+    },
+    "/users/{userId}/prayers/{date}": {
+      "schema": "PrayerDay",
+      "description": "Daily prayer records"
+    },
+    "/users/{userId}/qaza/counts": {
+      "schema": "QazaCounts",
+      "description": "Aggregated qaza statistics"
+    }
+  }
+}
